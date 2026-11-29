@@ -2266,11 +2266,6 @@ private func sgWrappedTranslateSingle(
         return ytranslate(text, toLang)
             |> map { ($0, []) }
             |> mapError { _ in .generic }
-            |> `catch` { _ in
-                gtranslate(text, toLang)
-                    |> map { ($0, []) }
-                    |> mapError { _ in .generic }
-            }
     }
 
     return `default`
