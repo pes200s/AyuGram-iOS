@@ -18,6 +18,7 @@ var ayuGramVariant: String {
 }
 
 private var ayuGramSecurityObserver: NSObjectProtocol?
+private var ayuGramWarningPresented = false
 
 func ayuGramStartSecurity(context: AccountContext) {
     AyuGramUpdates.manifestObserver = { data in
