@@ -144,12 +144,6 @@ def run_swift_tests(source, ci):
     run([updates_test], cwd=source)
 
 
-def tests_only(source, ci):
-    """Run focused Swift tests without build configuration, project generation, or IPA."""
-    if sys.platform != 'darwin':
-        raise RuntimeError('Swift tests require a macOS runner with Xcode')
-    run_swift_tests(source, ci)
-    print('Swift tests completed successfully; IPA build was not requested.', flush=True)
 
 
 def build(source, ci, output, env):
@@ -303,12 +297,8 @@ if __name__ == '__main__':
     parser.add_argument('--ci', type=Path, default=Path('.'))
     parser.add_argument('--output', type=Path, default=Path('artifacts'))
     parser.add_argument('--cleanup-only', action='store_true')
-    parser.add_argument('--tests-only', action='store_true',
-                        help='compile and run focused Swift tests, then exit without building an IPA')
     args = parser.parse_args()
     if args.cleanup_only:
         cleanup(args.source.resolve())
-    elif args.tests_only:
-        tests_only(args.source.resolve(), args.ci.resolve())
     else:
         build(args.source.resolve(), args.ci.resolve(), args.output.resolve(), os.environ)
