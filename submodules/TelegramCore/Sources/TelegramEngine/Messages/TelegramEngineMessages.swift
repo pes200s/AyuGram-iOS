@@ -2258,8 +2258,12 @@ private func sgWrappedTranslateSingle(
     toLang: String,
     `default`: Signal<(String, [MessageTextEntity])?, TranslationError>
 ) -> Signal<(String, [MessageTextEntity])?, TranslationError> {
-    if SGSimpleSettings.shared.translationBackend == SGSimpleSettings.TranslationBackend.gtranslate.rawValue {
+    if SGSimpleSettings.shared.translationBackendEnum == .gtranslate {
         return gtranslate(text, toLang)
+            |> map { ($0, []) }
+            |> mapError { _ in .generic }
+    } else if SGSimpleSettings.shared.translationBackendEnum == .yandex {
+        return ytranslate(text, toLang)
             |> map { ($0, []) }
             |> mapError { _ in .generic }
     }
@@ -2277,9 +2281,16 @@ private func sgWrappedTranslateMultiple(
     toLang: String,
     `default`: Signal<[(String, [MessageTextEntity])], TranslationError>
 ) -> Signal<[(String, [MessageTextEntity])], TranslationError> {
-    if SGSimpleSettings.shared.translationBackend == SGSimpleSettings.TranslationBackend.gtranslate.rawValue {
+    if SGSimpleSettings.shared.translationBackendEnum == .gtranslate {
         let translatedSignals: [Signal<(String, [MessageTextEntity]), TranslationError>] = texts.map { (text, _) in
             gtranslate(text, toLang)
+                |> map { ($0, []) }
+                |> mapError { _ in .generic }
+        }
+        return combineLatest(translatedSignals)
+    } else if SGSimpleSettings.shared.translationBackendEnum == .yandex {
+        let translatedSignals: [Signal<(String, [MessageTextEntity]), TranslationError>] = texts.map { (text, _) in
+            ytranslate(text, toLang)
                 |> map { ($0, []) }
                 |> mapError { _ in .generic }
         }

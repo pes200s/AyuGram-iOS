@@ -230,6 +230,7 @@ public class SGSimpleSettings {
     public enum TranslationBackend: String, CaseIterable {
         case `default`
         case gtranslate
+        case yandex
         case system
         // Make sure to update TranslationConfiguration
     }

@@ -119,6 +119,33 @@ def save_manifest(path, manifest):
     path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
 
 
+
+def run_swift_tests(source, ci):
+    """Compile and run the repository's focused Swift test executables."""
+    build_input = source / 'build-input'
+    build_input.mkdir(parents=True, exist_ok=True)
+
+    settings_test = build_input / 'ayu-settings-tests'
+    run(['xcrun', 'swiftc', '-swift-version', '5', '-D', 'AYUGRAM_CLIENT_EXTRAS', '-D', 'AYUGRAM_REFINEMENTS', '-D', 'AYUGRAM_EXTRA_SETTINGS',
+         source / 'Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift',
+         ci / 'tests/AyuGramSettingsTests.swift', '-o', settings_test], cwd=source)
+    run([settings_test], cwd=source)
+
+    security_test = build_input / 'ayu-security-tests'
+    run(['xcrun', 'swiftc', '-swift-version', '5',
+         source / 'Swiftgram/SGSimpleSettings/Sources/AyuGramSecurity.swift',
+         ci / 'tests/AyuGramSecurityTests.swift', '-o', security_test], cwd=source)
+    run([security_test], cwd=source)
+
+    updates_test = build_input / 'ayu-updates-tests'
+    run(['xcrun', 'swiftc', '-swift-version', '5',
+         source / 'Swiftgram/SGSimpleSettings/Sources/AyuGramUpdates.swift',
+         ci / 'tests/AyuGramUpdatesTests.swift', '-o', updates_test], cwd=source)
+    run([updates_test], cwd=source)
+
+
+
+
 def build(source, ci, output, env):
     if sys.platform != 'darwin':
         raise RuntimeError('The iOS build requires a macOS runner with Xcode')
@@ -213,11 +240,7 @@ def build(source, ci, output, env):
         # Actual provisioning and codesigning are disabled above in Bazel.
         common = ['--configurationPath=' + str(config_path), '--xcodeManagedCodesigning', '--buildNumber=' + str(number)]
         # Checks run against the repository's own source before the expensive build.
-        test = source / 'build-input/ayu-settings-tests'
-        run(['xcrun', 'swiftc', '-swift-version', '5', '-D', 'AYUGRAM_CLIENT_EXTRAS', '-D', 'AYUGRAM_REFINEMENTS', '-D', 'AYUGRAM_EXTRA_SETTINGS',
-             source / 'Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift',
-             ci / 'tests/AyuGramSettingsTests.swift', '-o', test], cwd=source)
-        run([test], cwd=source)
+        run_swift_tests(source, ci)
         from ayugram_profile_checks import check_shared_profiles
         check_shared_profiles(source, ci)
         from ayugram_receipt_checks import check_receipts

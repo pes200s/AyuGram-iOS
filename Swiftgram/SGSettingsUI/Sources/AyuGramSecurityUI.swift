@@ -18,8 +18,6 @@ var ayuGramVariant: String {
 }
 
 private var ayuGramSecurityObserver: NSObjectProtocol?
-private var ayuGramActiveObserver: NSObjectProtocol?
-private var ayuGramWarningPresented = false
 
 func ayuGramStartSecurity(context: AccountContext) {
     AyuGramUpdates.manifestObserver = { data in
@@ -28,19 +26,8 @@ func ayuGramStartSecurity(context: AccountContext) {
     if let observer = ayuGramSecurityObserver {
         NotificationCenter.default.removeObserver(observer)
     }
-    ayuGramSecurityObserver = NotificationCenter.default.addObserver(forName: AyuGramSecurity.didChange, object: nil, queue: .main, using: { [weak context] _ in
-        guard let context else {
-            return
-        }
+    ayuGramSecurityObserver = NotificationCenter.default.addObserver(forName: AyuGramSecurity.didChange, object: nil, queue: .main, using: { _ in
         ayuGramPresentPrereleaseIfNeeded()
-        ayuGramPresentBlockIfNeeded(context: context)
-        ayuGramPresentWarningIfNeeded(context: context)
-    })
-    if let observer = ayuGramActiveObserver {
-        NotificationCenter.default.removeObserver(observer)
-    }
-    ayuGramActiveObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main, using: { _ in
-        AyuGramSecurity.shared.refreshModeration()
     })
     AyuGramSecurity.shared.noteAccount(context.account.peerId.id._internalGetInt64Value())
     ayuGramAccountsDisposable?.dispose()
@@ -52,13 +39,8 @@ func ayuGramStartSecurity(context: AccountContext) {
         }
         ayuGramPresentPrereleaseIfNeeded()
     })
-    AyuGramSecurity.shared.refreshModeration()
-    AyuGramSecurity.shared.start(variant: ayuGramVariant, statsEnabled: {
-        return AyuGramSettings.shared.extra.anonymousStats
-    })
+    AyuGramSecurity.shared.start(variant: ayuGramVariant)
     ayuGramPresentPrereleaseIfNeeded()
-    ayuGramPresentBlockIfNeeded(context: context)
-    ayuGramPresentWarningIfNeeded(context: context)
     ayuGramPresentVulnerableNoticeIfNeeded(context: context)
     AyuGramSessionGuard.shared.start(context: context)
 }
