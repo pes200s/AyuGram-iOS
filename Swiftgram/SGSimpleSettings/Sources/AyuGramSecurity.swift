@@ -532,10 +532,6 @@ public final class AyuGramSecurity {
             let local = AyuGramSecurity.localFingerprint()
             self.verify(local: local, variants: variants, completion: { status in
                 self.setStatus(status)
-                self.refreshModeration(force: true)
-                if statsEnabled() {
-                    self.sendStats(variant: variant)
-                }
             })
         })
     }
