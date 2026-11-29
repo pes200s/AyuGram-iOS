@@ -28,6 +28,7 @@
 "Ayu.Block.Developer" = "Message the developer";
 "Ayu.CheckUpdates" = "Check for updates";
 "Ayu.UpToDate" = "You have the latest version.";
+"Ayu.UpstreamUpdateInfo" = "A newer version of the original AyuGram (%@) is available. This is not an update for our custom build. Do not install the original project's IPA over this version. Our build requires a separate IPA built from our repository.";
 "Ayu.UpdateAvailable" = "Update available";
 "Ayu.UpdateAvailableInfo" = "Version %@ is out. Open the channel to download it.";
 "Ayu.UpdateIgnore" = "Ignore";

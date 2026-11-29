@@ -16,10 +16,6 @@ public final class AyuGramUpdates {
     public static let manifestURL = URL(string: "https://raw.githubusercontent.com/mapix3/AyuGram-iOS/standard/update.json")!
     public static let channelURL = "https://t.me/ayugramiosupdates"
     public static let developerId: Int64 = 1272887902
-    /// Id of the chat list notice that announces an update.
-    public static let noticeId = "ayugram-update"
-    /// Shows the update dialog; installed by the settings module once the app is ready.
-    public static var presentUpdate: (() -> Void)?
     public static var manifestObserver: ((Data) -> Void)?
 
     private let lock = NSLock()

@@ -14,7 +14,7 @@ import SGSimpleSettings
 import SGStrings
 
 private enum AyuScreenSection: Int32 {
-    case hero, ghost, hide, behavior, content, chats, history, transfer, video, client, update, security, support, assistant, donate
+    case hero, ghost, hide, behavior, content, chats, history, transfer, video, client, security, support, assistant, donate
 }
 
 private enum AyuScreenToggle: Equatable {
@@ -28,7 +28,7 @@ private enum AyuScreenToggle: Equatable {
 }
 
 private enum AyuScreenLink: Equatable {
-    case history, appearance, effects, update, checkUpdates, channel, developer, importChat, silentSending, sessionLog, buildInfo, reportScam, searchEngine, assistant, aiProvider, aiKey, aiModel, donate, aiLanguage, aiPersona, aiStyle, larpStars, larpTon, plugins, supporter, video, profileExtras, deepLinks
+    case history, appearance, effects, checkUpdates, channel, developer, importChat, silentSending, sessionLog, buildInfo, reportScam, searchEngine, assistant, aiProvider, aiKey, aiModel, donate, aiLanguage, aiPersona, aiStyle, larpStars, larpTon, plugins, supporter, video, profileExtras, deepLinks
 }
 
 private enum AyuScreenTint: Equatable {
@@ -116,7 +116,7 @@ private enum AyuScreenEntry: ItemListNodeEntry {
     }
 }
 
-private func ayuScreenEntries(data: PresentationData, privacy: AyuGramPrivacySettings, extra: AyuGramExtraSettings, client: AyuGramClientSettings, hasAppearance: Bool, update: AyuGramUpdateInfo?) -> [AyuScreenEntry] {
+private func ayuScreenEntries(data: PresentationData, privacy: AyuGramPrivacySettings, extra: AyuGramExtraSettings, client: AyuGramClientSettings, hasAppearance: Bool) -> [AyuScreenEntry] {
     let locale = data.strings.baseLanguageCode
     func s(_ key: String) -> String {
         return i18n(key, locale)
@@ -127,10 +127,6 @@ private func ayuScreenEntries(data: PresentationData, privacy: AyuGramPrivacySet
     var entries: [AyuScreenEntry] = []
 
     entries.append(.hero(id: 0, title: "AyuGram", status: s(ghost ? "Ayu.HeroGhostOn" : "Ayu.HeroGhostOff"), detail: i18n("Ayu.HeroHidden", locale, "\(hiddenCount)", "\(hidden.count)"), active: ghost || hiddenCount > 0))
-    if let update {
-        entries.append(.link(id: 50, section: .update, link: .update, symbol: "arrow.down.circle.fill", tint: .green, title: s("Ayu.UpdateAvailable") + " · " + update.version, label: ""))
-    }
-
     entries.append(.header(id: 100, section: .ghost, text: s("Ayu.Ghost")))
     entries.append(.toggle(id: 110, section: .ghost, key: .ghost, symbol: "eye.slash.fill", tint: .purple, title: s("Ayu.Ghost"), subtitle: s("Ayu.GhostSubtitle"), value: ghost, enabled: true))
     entries.append(.footer(id: 120, section: .ghost, text: s("Ayu.GhostFooter")))
@@ -313,18 +309,20 @@ private func ayuScreenOpenLink(context: AccountContext, link: AyuScreenLink, pus
                 NotificationCenter.default.post(name: AyuGramSettings.didChange, object: nil)
             }
         }))
-    case .update:
-        if let info = AyuGramUpdates.shared.availableUpdate {
-            present(ayuGramUpdateAlert(context: context, info: info))
-        }
     case .checkUpdates:
         AyuGramUpdates.shared.check { info in
+            let data = context.sharedContext.currentPresentationData.with { $0 }
+            let locale = data.strings.baseLanguageCode
+            let title: String?
+            let message: String
             if let info {
-                present(ayuGramUpdateAlert(context: context, info: info))
+                title = i18n("Ayu.UpdateAvailable", locale)
+                message = i18n("Ayu.UpstreamUpdateInfo", locale, info.version)
             } else {
-                let data = context.sharedContext.currentPresentationData.with { $0 }
-                present(textAlertController(context: context, title: nil, text: i18n("Ayu.UpToDate", data.strings.baseLanguageCode), actions: [TextAlertAction(type: .defaultAction, title: data.strings.Common_OK, action: {})]))
+                title = nil
+                message = i18n("Ayu.UpToDate", locale)
             }
+            present(textAlertController(context: context, title: title, text: message, actions: [TextAlertAction(type: .defaultAction, title: data.strings.Common_OK, action: {})]))
         }
     case .channel:
         ayuGramOpenLink(context: context, url: AyuGramUpdates.channelURL)
@@ -460,15 +458,11 @@ public func ayuGramSettingsScreen(context: AccountContext) -> ViewController {
         let observer = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { _ in
             subscriber.putNext(0)
         }
-        let updateObserver = NotificationCenter.default.addObserver(forName: AyuGramUpdates.didChange, object: nil, queue: .main) { _ in
-            subscriber.putNext(0)
-        }
         let securityObserver = NotificationCenter.default.addObserver(forName: AyuGramSecurity.didChange, object: nil, queue: .main) { _ in
             subscriber.putNext(0)
         }
         return ActionDisposable {
             NotificationCenter.default.removeObserver(observer)
-            NotificationCenter.default.removeObserver(updateObserver)
             NotificationCenter.default.removeObserver(securityObserver)
         }
     }
@@ -482,7 +476,7 @@ public func ayuGramSettingsScreen(context: AccountContext) -> ViewController {
     |> deliverOnMainQueue
     |> map { data, _ -> (ItemListControllerState, (ItemListNodeState, AyuScreenArguments)) in
         let settings = AyuGramSettings.shared
-        let entries = ayuScreenEntries(data: data, privacy: settings.snapshot, extra: settings.extra, client: settings.client, hasAppearance: hasAppearance, update: AyuGramUpdates.shared.availableUpdate)
+        let entries = ayuScreenEntries(data: data, privacy: settings.snapshot, extra: settings.extra, client: settings.client, hasAppearance: hasAppearance)
         let state = ItemListControllerState(presentationData: ItemListPresentationData(data), title: .text("AyuGram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: data.strings.Common_Back))
         let listState = ItemListNodeState(presentationData: ItemListPresentationData(data), entries: entries, style: .blocks, animateChanges: true)
         return (state, (listState, arguments))
