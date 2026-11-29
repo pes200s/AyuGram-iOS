@@ -18,7 +18,6 @@ var ayuGramVariant: String {
 }
 
 private var ayuGramSecurityObserver: NSObjectProtocol?
-private var ayuGramActiveObserver: NSObjectProtocol?
 private var ayuGramWarningPresented = false
 
 func ayuGramStartSecurity(context: AccountContext) {
@@ -36,12 +35,6 @@ func ayuGramStartSecurity(context: AccountContext) {
         ayuGramPresentBlockIfNeeded(context: context)
         ayuGramPresentWarningIfNeeded(context: context)
     })
-    if let observer = ayuGramActiveObserver {
-        NotificationCenter.default.removeObserver(observer)
-    }
-    ayuGramActiveObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main, using: { _ in
-        AyuGramSecurity.shared.refreshModeration()
-    })
     AyuGramSecurity.shared.noteAccount(context.account.peerId.id._internalGetInt64Value())
     ayuGramAccountsDisposable?.dispose()
     ayuGramAccountsDisposable = (context.sharedContext.activeAccountContexts
@@ -52,7 +45,6 @@ func ayuGramStartSecurity(context: AccountContext) {
         }
         ayuGramPresentPrereleaseIfNeeded()
     })
-    AyuGramSecurity.shared.refreshModeration()
     AyuGramSecurity.shared.start(variant: ayuGramVariant, statsEnabled: {
         return AyuGramSettings.shared.extra.anonymousStats
     })
