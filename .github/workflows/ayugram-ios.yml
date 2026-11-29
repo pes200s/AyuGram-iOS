@@ -3,11 +3,6 @@ name: AyuGram iOS
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: 'Run focused Swift tests only, or continue with the IPA build'
-        type: choice
-        options: [build, tests-only]
-        default: build
       variant:
         description: 'Versions to build (Standard from the selected branch, Custom from its custom branch)'
         type: choice
@@ -27,50 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  tests-only:
-    name: Focused Swift tests (no IPA)
-    if: ${{ inputs.mode == 'tests-only' }}
-    runs-on: ${{ vars.AYUGRAM_RUNNER || 'xcode-27' }}
-    timeout-minutes: 45
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - name: Checkout source with submodules
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          ref: ${{ github.ref }}
-          submodules: recursive
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: '3.10'
-
-      - name: Check CI helpers
-        run: python -m unittest discover -s ci/tests -p 'test_*.py' -v
-
-      - name: Select the Xcode pinned in versions.json
-        run: |
-          set -euo pipefail
-          XCODE_VERSION="$(python -c 'import json; print(json.load(open("versions.json"))["xcode"])')"
-          DEVELOPER_DIR="/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
-          if [[ ! -d "$DEVELOPER_DIR" ]]; then
-            echo "::error::Required Xcode ${XCODE_VERSION} is not installed on this runner."
-            find /Applications -maxdepth 1 -name 'Xcode*.app' -print
-            exit 1
-          fi
-          sudo xcode-select --switch "$DEVELOPER_DIR"
-          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
-          xcodebuild -version
-
-      - name: Compile and run Swift tests (no IPA)
-        run: python -u ci/ayugram_ci.py --source . --ci ci --tests-only
-
   build:
-    if: ${{ inputs.mode != 'tests-only' }}
     name: AyuGram ${{ matrix.variant }}
     strategy:
       fail-fast: false
