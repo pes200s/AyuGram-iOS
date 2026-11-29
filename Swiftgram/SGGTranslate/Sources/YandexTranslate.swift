@@ -113,7 +113,7 @@ private func yandexTranslateRequest(_ text: String, _ targetLanguage: String) ->
             let queueSlotCompleted = Atomic<Bool>(value: false)
             let finishQueueSlotOnce: () -> Void = {
                 if !queueSlotCompleted.swap(true) {
-                    finishQueueSlotOnce()
+                    finishQueueSlot()
                 }
             }
             if cancelled.with({ $0 }) {
@@ -130,7 +130,7 @@ private func yandexTranslateRequest(_ text: String, _ targetLanguage: String) ->
 
             let task = yandexTranslateSession.dataTask(with: request) { data, response, _ in
                 defer {
-                    finishQueueSlot()
+                    finishQueueSlotOnce()
                 }
 
                 if cancelled.with({ $0 }) {
