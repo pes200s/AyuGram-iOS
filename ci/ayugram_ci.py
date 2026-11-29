@@ -123,7 +123,7 @@ def save_manifest(path, manifest):
 def run_swift_tests(source, ci):
     """Compile and run the repository's focused Swift test executables."""
     build_input = source / 'build-input'
-    build_input.mkdir(exist_ok=True)
+    build_input.mkdir(parents=True, exist_ok=True)
 
     settings_test = build_input / 'ayu-settings-tests'
     run(['xcrun', 'swiftc', '-swift-version', '5', '-D', 'AYUGRAM_CLIENT_EXTRAS', '-D', 'AYUGRAM_REFINEMENTS', '-D', 'AYUGRAM_EXTRA_SETTINGS',
