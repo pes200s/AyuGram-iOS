@@ -495,10 +495,7 @@ func _internal_translateMessagesViaText(account: Account, messagesDict: [EngineM
             //                guard let translatedText = result else {
             //                    return .complete()
             //                }
-            (SGSimpleSettings.shared.translationBackendEnum == .yandex ? ytranslate(text, toLang) : gtranslate(text, toLang))
-            |> `catch` { _ in
-                gtranslate(text, toLang)
-            }
+            (SGSimpleSettings.shared.translationBackendEnum == .yandex ? (ytranslate(text, toLang) |> `catch` { _ in gtranslate(text, toLang) }) : gtranslate(text, toLang))
             |> mapError { _ -> TranslationError in
                 return .generic
             }

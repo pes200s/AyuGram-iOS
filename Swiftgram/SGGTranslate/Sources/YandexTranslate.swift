@@ -6,6 +6,8 @@ private let yandexTranslateSession: URLSession = {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.httpCookieStorage = nil
     configuration.httpShouldSetCookies = false
+    configuration.timeoutIntervalForRequest = 20
+    configuration.timeoutIntervalForResource = 30
     return URLSession(configuration: configuration)
 }()
 
@@ -108,8 +110,14 @@ private func yandexTranslateRequest(_ text: String, _ targetLanguage: String) ->
         let taskDisposable = MetaDisposable()
 
         YandexTranslateRequestQueue.shared.enqueue { finishQueueSlot in
+            let queueSlotCompleted = Atomic<Bool>(value: false)
+            let finishQueueSlotOnce: () -> Void = {
+                if !queueSlotCompleted.swap(true) {
+                    finishQueueSlotOnce()
+                }
+            }
             if cancelled.with({ $0 }) {
-                finishQueueSlot()
+                finishQueueSlotOnce()
                 return
             }
 
@@ -149,7 +157,7 @@ private func yandexTranslateRequest(_ text: String, _ targetLanguage: String) ->
             })
 
             if cancelled.with({ $0 }) {
-                finishQueueSlot()
+                finishQueueSlotOnce()
                 return
             }
             task.resume()
