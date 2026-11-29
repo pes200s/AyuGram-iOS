@@ -2295,14 +2295,6 @@ private func sgWrappedTranslateMultiple(
                 |> mapError { _ in .generic }
         }
         return combineLatest(translatedSignals)
-        |> `catch` { _ in
-            let fallbackSignals: [Signal<(String, [MessageTextEntity]), TranslationError>] = texts.map { (text, _) in
-                gtranslate(text, toLang)
-                    |> map { ($0, []) }
-                    |> mapError { _ in .generic }
-            }
-            return combineLatest(fallbackSignals)
-        }
     }
 
     return `default`
