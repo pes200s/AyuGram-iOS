@@ -122,13 +122,15 @@ def check_notified_messages(source: Path):
 
 def check_update_installers(source: Path):
     prompt = (source / 'Swiftgram/SGSettingsUI/Sources/AyuGramUpdatePrompt.swift').read_text()
-    # Without TrollStore the Magnifier scheme opens the system Magnifier.
-    assert prompt.count('apple-magnifier://') == 1 and 'if ayuGramInstalledByTrollStore, let url = URL(string: "apple-magnifier://' in prompt
-    assert '/releases/tag/' in prompt, 'Without an installer the release page opens'
-    for plist in ['Telegram-iOS/Info.plist', 'Telegram-iOS/InfoBazel.plist', 'BUILD']:
-        text = (source / 'Telegram' / plist).read_text()
-        for scheme in re.findall(r'\("([a-z]+)", \{ "\1://', prompt):
-            assert '<string>%s</string>' % scheme in text, (plist, scheme)
+    # Custom intentionally disables update notices and installer prompts while
+    # keeping silent update/security maintenance and the supporting services.
+    assert 'apple-magnifier://' not in prompt, 'Installer prompts remain disabled in custom'
+    assert '/releases/tag/' not in prompt, 'Release-page installer prompts remain disabled in custom'
+    assert 'public func ayuGramPresentUpdateIfNeeded(context: AccountContext)' in prompt
+    assert 'ayuGramStartSecurity(context: context)' in prompt, 'Security checks remain enabled'
+    assert 'AyuGramUpdates.shared.check { _ in }' in prompt, 'Updates are checked silently without prompting'
+    assert 'AyuGramPushRelay.renew(context: context)' in prompt, 'Push relay maintenance remains enabled'
+    assert 'AyuGramPluginManager.shared.start(context: context)' in prompt, 'Plugin manager remains enabled'
 
 
 def check_deleted_chats(source: Path):
