@@ -10,10 +10,20 @@ private let sgTranslateSessionConfiguration: URLSessionConfiguration = .ephemera
 private let sgTranslateSession: URLSession = URLSession(configuration: sgTranslateSessionConfiguration)
 
 public func getTranslateUrl(_ message: String, _ toLang: String) -> String {
-    let sanitizedMessage: String = message
-    var queryCharSet: CharacterSet = .urlQueryAllowed
-    queryCharSet.remove(charactersIn: "+&")
-    return "https://translate.google.com/m?hl=en&tl=\(toLang)&sl=auto&q=\(sanitizedMessage.addingPercentEncoding(withAllowedCharacters: queryCharSet) ?? "")"
+    // Use Google's lightweight JSON endpoint instead of scraping the mobile HTML page.
+    // The HTML page's result-container/t0 markup is not a stable API and can change
+    // independently of the app, leaving the translation request spinning forever.
+    var components = URLComponents(string: "https://translate.googleapis.com/translate_a/single")!
+    components.queryItems = [
+        URLQueryItem(name: "client", value: "gtx"),
+        URLQueryItem(name: "sl", value: "auto"),
+        URLQueryItem(name: "tl", value: toLang),
+        URLQueryItem(name: "dt", value: "t"),
+        URLQueryItem(name: "ie", value: "UTF-8"),
+        URLQueryItem(name: "oe", value: "UTF-8"),
+        URLQueryItem(name: "q", value: message)
+    ]
+    return components.url?.absoluteString ?? "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=\(toLang)&dt=t&q="
 }
 
 private func prepareResultString(_ str: String) -> String {
@@ -21,6 +31,24 @@ private func prepareResultString(_ str: String) -> String {
 }
 
 public func parseTranslateResponse(_ data: String) -> String {
+    // Current translate.googleapis.com response format:
+    // [[ [translatedText, sourceText, ...], ... ], ...]
+    if let responseData = data.data(using: .utf8),
+       let root = try? JSONSerialization.jsonObject(with: responseData) as? [Any],
+       let segments = root.first as? [Any] {
+        let translatedSegments: [String] = segments.compactMap { segment in
+            guard let fields = segment as? [Any],
+                  let translatedText = fields.first as? String else {
+                return nil
+            }
+            return translatedText
+        }
+        if !translatedSegments.isEmpty {
+            return prepareResultString(translatedSegments.joined())
+        }
+    }
+
+    // Keep the old HTML parser as a compatibility fallback if Google ever returns HTML.
     do {
         let document: Document = try SwiftSoup.parse(data)
         if let resultContainer: Element = try document.select("div.result-container").first() {
@@ -62,7 +90,8 @@ public func requestTranslateUrl(url: URL) -> Signal<String, TranslateFetchError>
         let completed: Atomic<Bool> = Atomic(value: false)
         var request: URLRequest = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.setValue("Mozilla/4.0 (compatible;MSIE 6.0;Windows NT 5.1;SV1;.NET CLR 1.1.4322;.NET CLR 2.0.50727;.NET CLR 3.0.04506.30)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1", forHTTPHeaderField: "User-Agent")
+        request.setValue("application/json,text/plain,*/*", forHTTPHeaderField: "Accept")
         let downloadTask: URLSessionDataTask = sgTranslateSession.dataTask(with: request, completionHandler: { data, response, _ in
             let _ = completed.swap(true)
             if let response: HTTPURLResponse = response as? HTTPURLResponse {
