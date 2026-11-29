@@ -1,4 +1,5 @@
 import SGGTranslate
+import SGSimpleSettings
 import SGTranslationLangFix
 
 import Foundation
@@ -494,7 +495,10 @@ func _internal_translateMessagesViaText(account: Account, messagesDict: [EngineM
             //                guard let translatedText = result else {
             //                    return .complete()
             //                }
-            gtranslate(text, toLang)
+            (SGSimpleSettings.shared.translationBackendEnum == .yandex ? ytranslate(text, toLang) : gtranslate(text, toLang))
+            |> `catch` { _ in
+                gtranslate(text, toLang)
+            }
             |> mapError { _ -> TranslationError in
                 return .generic
             }

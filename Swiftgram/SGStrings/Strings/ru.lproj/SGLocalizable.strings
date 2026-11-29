@@ -158,6 +158,8 @@
 /* Do not translate */
 "Settings.Translation.Backend.gtranslate" = "GTranslate";
 "Settings.Translation.Backend.system" = "Система";
+"Settings.Translation.Backend.yandex" = "Яндекс (без ключа)";
+"Settings.Translation.Backend.yandex.Notice" = "Используется неофициальный веб-интерфейс Яндекса без API-ключа. Он может ограничивать запросы или менять формат; при ошибке AyuGram попробует Google. Текст переводимого сообщения отправляется Яндексу.";
 "Settings.Translation.Backend.Notice" = "Swiftgram будет использовать %@, если выбранный сервис перевода недоступен.";
 
 "Settings.Transcription.Header" = "ГОЛОС В ТЕКСТ";
