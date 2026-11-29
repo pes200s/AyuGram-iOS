@@ -218,6 +218,16 @@ def build(source, ci, output, env):
              source / 'Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift',
              ci / 'tests/AyuGramSettingsTests.swift', '-o', test], cwd=source)
         run([test], cwd=source)
+        security_test = build_input / 'ayu-security-tests'
+        run(['xcrun', 'swiftc', '-swift-version', '5',
+             source / 'Swiftgram/SGSimpleSettings/Sources/AyuGramSecurity.swift',
+             ci / 'tests/AyuGramSecurityTests.swift', '-o', security_test], cwd=source)
+        run([security_test], cwd=source)
+        updates_test = build_input / 'ayu-updates-tests'
+        run(['xcrun', 'swiftc', '-swift-version', '5',
+             source / 'Swiftgram/SGSimpleSettings/Sources/AyuGramUpdates.swift',
+             ci / 'tests/AyuGramUpdatesTests.swift', '-o', updates_test], cwd=source)
+        run([updates_test], cwd=source)
         from ayugram_profile_checks import check_shared_profiles
         check_shared_profiles(source, ci)
         from ayugram_receipt_checks import check_receipts
